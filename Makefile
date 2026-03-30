@@ -11,8 +11,14 @@ bengalos: build-${ARCH}-${FLAVOR}/.done
 bengalos-amd64-immutable:
 	$(MAKE) ARCH=amd64 FLAVOR=immutable bengalos
 
+bengalos-arm64-immutable:
+	$(MAKE) ARCH=arm64 FLAVOR=immutable bengalos
+
 bengalos-amd64-development:
 	$(MAKE) ARCH=amd64 FLAVOR=development bengalos
+
+bengalos-arm64-development:
+	$(MAKE) ARCH=arm64 FLAVOR=development bengalos
 
 build-${ARCH}-${FLAVOR}/.prep:
 	./bengalos-builder.py build-${ARCH}-${FLAVOR}/
