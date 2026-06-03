@@ -1,0 +1,18 @@
+uuu_version 1.0.1
+
+# FIXME: Use the ancient downstream U-Boot as SPL
+SDP: boot -f files/u-boot-devkit.imx
+
+SDPV: delay 1000
+SDPV: write -f files/flash.bin -skipspl
+SDPV: jump
+
+# Select boot 0 hardware partition
+FB: ucmd mmc dev 0 1
+FB: ucmd setenv fastboot_buffer 0x43000000
+# Flash mainline U-Boot
+FB: download -f files/flash.bin
+FB: ucmd mmc write 0x43000000 0x40 0x1000
+# Activate boot 0 hardware partition
+FB: ucmd mmc partconf 0 1 1 0
+FB: Done
