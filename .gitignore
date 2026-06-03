@@ -5,4 +5,5 @@
 *.sqfs
 *.tar.gz
 build-*/
+helpers/imx/files/
 overlays/ssh/authorized_keys

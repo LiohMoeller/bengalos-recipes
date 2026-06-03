@@ -1,0 +1,13 @@
+uuu_version 1.0.1
+
+# FIXME: Use the ancient downstream U-Boot as SPL
+SDP: boot -f files/u-boot-devkit.imx
+
+SDPV: delay 1000
+SDPV: write -f files/flash.bin -skipspl
+SDPV: jump
+
+FB: ucmd mmc dev 0 0
+FB: ucmd setenv fastboot_raw_partition_all 0x0 0x40000000 mmcpart 0
+FB: flash -raw2sparse -bmap files/image.raw.bmap all files/image.raw
+FB: done
