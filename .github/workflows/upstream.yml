@@ -1,0 +1,39 @@
+name: Sync BengalOS upstream
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/upstream.yml']
+  schedule:
+    - cron: '17 3 * * 0'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bengalos-upstream-sync
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch and mirror upstream history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --bare mirror.git
+          cd mirror.git
+          git remote add upstream https://salsa.debian.org/BengalOS-team/bengalos-recipes.git
+          for attempt in 1 2 3 4 5; do
+            if git -c http.version=HTTP/1.1 fetch --no-tags upstream '+refs/heads/*:refs/heads/upstream/*'; then
+              break
+            fi
+            if [[ "$attempt" == 5 ]]; then exit 1; fi
+            sleep "$((attempt * 15))"
+          done
+          pin=98c9f9480a964c3e04e8d311a8a1222966c9ad61
+          git cat-file -e "$pin^{commit}" || git fetch upstream "$pin"
+          git update-ref refs/heads/pinned/tuxphone-initial "$pin"
+          git fsck --connectivity-only
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git push --atomic "https://github.com/${GITHUB_REPOSITORY}.git" 'refs/heads/upstream/*:refs/heads/upstream/*' refs/heads/pinned/tuxphone-initial
