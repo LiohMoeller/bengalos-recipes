@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/upstream.yml']
   schedule:
-    - cron: '17 3 * * 0'
+    - cron: '17 1 * * *'
   workflow_dispatch:
 permissions:
   contents: write
