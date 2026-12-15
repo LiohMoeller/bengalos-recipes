@@ -31,9 +31,11 @@ jobs:
             if [[ "$attempt" == 5 ]]; then exit 1; fi
             sleep "$((attempt * 15))"
           done
-          pin=98c9f9480a964c3e04e8d311a8a1222966c9ad61
-          git cat-file -e "$pin^{commit}" || git fetch upstream "$pin"
-          git update-ref refs/heads/pinned/tuxphone-initial "$pin"
           git fsck --connectivity-only
           git config http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          git push --atomic "https://github.com/${GITHUB_REPOSITORY}.git" 'refs/heads/upstream/*:refs/heads/upstream/*' refs/heads/pinned/tuxphone-initial
+          git push --atomic "https://github.com/${GITHUB_REPOSITORY}.git" 'refs/heads/upstream/*:refs/heads/upstream/*'
+          # Remove the obsolete bootstrap branch only after a successful mirror push.
+          if git ls-remote --exit-code "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/pinned/tuxphone-initial >/dev/null; then
+            git merge-base --is-ancestor 98c9f9480a964c3e04e8d311a8a1222966c9ad61 refs/heads/upstream/main
+            git push "https://github.com/${GITHUB_REPOSITORY}.git" :refs/heads/pinned/tuxphone-initial
+          fi
