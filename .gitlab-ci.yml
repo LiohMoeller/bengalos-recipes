@@ -20,6 +20,7 @@ variables:
   PHOSH_IMAGE_BRANCH: main
   LINT_DEPS: black flake8 markdownlint shellcheck mypy
   IMAGE_BUILD_DEPS: make mkosi
+  IMAGE_UPLOAD_DEPS: awscli gnupg xz-utils
   OPENQA_TEST_REPO: "https://salsa.debian.org/BengalOS-team/bengalos-openqa-tests.git"
   OPENQA_TEST_REF: "main"
 
@@ -141,6 +142,10 @@ build:immutable:scratch:arm64:
   <<: *mr_from_fork_for_blessed
   variables:
     FLAVOR: immutable
+    # Set UPLOAD=1 to upload to the scratch bucket
+    BENGALOS_UPLOAD_BUCKET: bengalos-scratch
+    AWS_ACCESS_KEY_ID: $SCRATCH_PUSH_KEY
+    AWS_SECRET_ACCESS_KEY: $SCRATCH_PUSH_SECRET
   parallel:
     matrix:
       - DEVICE: sdm670
@@ -148,6 +153,10 @@ build:immutable:scratch:arm64:
   before_script:
     - apt update
     - apt -y install ${IMAGE_BUILD_DEPS}
+    - |
+      if [ "${UPLOAD}" = 1 ]; then
+        apt -y install ${IMAGE_UPLOAD_DEPS}
+      fi
   script:
     - git clone https://github.com/systemd/mkosi
     - git -C mkosi checkout v27.1
@@ -156,6 +165,24 @@ build:immutable:scratch:arm64:
     - export PATH=$PWD/mkosi/bin:$PATH
     - XDG_CACHE_HOME=~/.cache make clean
     - XDG_CACHE_HOME=~/.cache make bengalos
+    - |
+      if [ "${UPLOAD}" = 1 ]; then
+        # Throw-away key to sign SHA256SUMS
+        GNUPGHOME=$(mktemp -d)
+        export GNUPGHOME
+        gpg --batch --passphrase '' --quick-gen-key "BengalOS scratch build ${CI_JOB_ID}" ed25519 sign 1m
+        BENGALOS_SIGNING_KEY=$(gpg --list-keys --with-colons | awk -F: '/^fpr:/ { print $10; exit }')
+        export BENGALOS_SIGNING_KEY
+        gpg --armor --export "${BENGALOS_SIGNING_KEY}" > "bengalos-scratch-${DEVICE}.asc"
+        cat "bengalos-scratch-${DEVICE}.asc"
+        time ./helpers/pack.sh --device ${DEVICE}
+      else
+        echo "Skipping upload."
+      fi
+  artifacts:
+    paths:
+      - bengalos-scratch-${DEVICE}.asc
+      - build-${DEVICE}-immutable/*/hash
 
 smoketest:immutable:nightly:amd64:
   stage: test
