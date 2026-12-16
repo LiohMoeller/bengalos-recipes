@@ -1,7 +1,8 @@
 # Device Maintainers
 
-Each BengalOS device has one (ideally more) maintainers that care about the
-functionality.
+Each supported BengalOS device has at least two (ideally more) maintainers that care about the
+functionality. When still fresh, we might run with a single maintainer temporarily. We only
+publish images for supported devices on <https://bengalos.phosh.mobi>.
 
 ## Phones
 
@@ -21,13 +22,16 @@ We consider a phone supported when it has
 only then should we mention it in the device's docs as supported and
 mention it in the image downloads.
 
-## Devices
+## Supported Devices
 
-### Google Pixel 3:
+These devices support the above features and have maintainers:
+
+### Google Pixel 3
 
   - David Heidelberg (@dh)
+  - [<NEEDS_MAINTAINER>](https://salsa.debian.org/BengalOS-team/bengalos-recipes/-/work_items/47)
 
-### Google Pixel 3a:
+### Google Pixel 3a
 
   - Chris Vogel (@ChriChri)
   - Guido Günther (@agx)
@@ -35,8 +39,15 @@ mention it in the image downloads.
 ### OnePlus 6
 
   - Manuel Traut (@manut)
+  - [<NEEDS_MAINTAINER>](https://salsa.debian.org/BengalOS-team/bengalos-recipes/-/work_items/41)
 
-### SHIFT6mq:
+### SHIFT6mq
 
   - David Heidelberg (@dh)
   - Guido Günther (@agx)
+
+## Unsupported Devices
+
+For devices that need a bit more work or a maintainer to become supported, see
+[here](https://salsa.debian.org/BengalOS-team/bengalos-recipes/-/work_items/66).
+We appreciate any help to make those officially supported.
