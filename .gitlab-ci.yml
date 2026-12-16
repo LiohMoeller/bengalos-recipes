@@ -142,7 +142,8 @@ build:immutable:scratch:arm64:
   <<: *mr_from_fork_for_blessed
   variables:
     FLAVOR: immutable
-    # Set UPLOAD=1 to upload to the scratch bucket
+    # Set UPLOAD=1 to upload all devices to the scratch bucket,
+    # UPLOAD=<device> to only upload that device
     BENGALOS_UPLOAD_BUCKET: bengalos-scratch
     AWS_ACCESS_KEY_ID: $SCRATCH_PUSH_KEY
     AWS_SECRET_ACCESS_KEY: $SCRATCH_PUSH_SECRET
@@ -154,7 +155,7 @@ build:immutable:scratch:arm64:
     - apt update
     - apt -y install ${IMAGE_BUILD_DEPS}
     - |
-      if [ "${UPLOAD}" = 1 ]; then
+      if [ "${UPLOAD}" = 1 ] || [ "${UPLOAD}" = "${DEVICE}" ]; then
         apt -y install ${IMAGE_UPLOAD_DEPS}
       fi
   script:
@@ -166,7 +167,7 @@ build:immutable:scratch:arm64:
     - XDG_CACHE_HOME=~/.cache make clean
     - XDG_CACHE_HOME=~/.cache make bengalos
     - |
-      if [ "${UPLOAD}" = 1 ]; then
+      if [ "${UPLOAD}" = 1 ] || [ "${UPLOAD}" = "${DEVICE}" ]; then
         # Throw-away key to sign SHA256SUMS
         GNUPGHOME=$(mktemp -d)
         export GNUPGHOME
