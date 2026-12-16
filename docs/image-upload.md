@@ -44,6 +44,23 @@ aws s3api get-bucket-lifecycle-configuration --bucket bengalos-staging
 These commands need `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
 `AWS_DEFAULT_REGION`, `AWS_ENDPOINT_URL` set in the environment.
 
+### CI Scratch Builds
+
+Maintainers can use merge requests from forks to upload an image to the `bengalos-scratch` bucket by
+running the pipeline with `UPLOAD=1`. To only upload a single device use e.g. `UPLOAD=sdm845`. The
+`SHA256SUMS` is signed with a throw-away key (kept in the artifacts). The images will be discarded
+automatically after a couple of days (currently 2w).
+
+To install such a scratch build copy `helpers/on-device/install-ci-scratch-build.sh` to the device
+and run
+
+```sh
+./install-ci-scratch-build.sh --hash <hash>
+```
+
+This will adjust the trsnafer files and print `systemd-sysupdate` command to install the
+build. Note that signature verification is currently disabled.
+
 ### Publish
 
 To bless an image and make it publically available the metadata hash is passed

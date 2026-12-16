@@ -29,6 +29,7 @@ mention it in the image downloads.
 
 ### Google Pixel 3a:
 
+  - Chris Vogel (@ChriChri)
   - Guido Günther (@agx)
 
 ### OnePlus 6
