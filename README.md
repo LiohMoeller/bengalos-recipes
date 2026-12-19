@@ -40,7 +40,7 @@ The immutable images are what one expects from a phone-like operating system. Th
 in their home directory. This allows us to support atomic A/B updates. The system
 will fallback to the old image after 3 failed boots.
 
-For already built images see [here](https://bengalos.phosh.mobi/images/).
+For already built images see [here](https://bengalos.phosh.mobi/).
 
 ### Building the Immutable Image
 
