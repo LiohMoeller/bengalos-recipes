@@ -13,10 +13,6 @@ to make changes to configurations or packages easily and the immutable ones
 supporting atomic updates and rollbacks giving a more phone-like update
 behavior. Both images start a first-boot wizard to create the initial user.
 
-> [!important]
-> All images contain a `root` user with a default password. Make sure to change that
-> when you're doing more than a quick test.
-
 ## Build requirements
 
 It is recommend to use [Debian OS (forky)](https://www.debian.org/releases/forky/) for building.
