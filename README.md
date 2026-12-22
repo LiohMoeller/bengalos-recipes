@@ -1,5 +1,10 @@
 # BengalOS
 
+> [!tip]
+>
+> - 🐅️ For install images head over to <https://bengalos.phosh.mobi>
+> - 🛟 For documentation see <https://support.phosh.mobi>
+
 A set of [mkosi](https://mkosi.systemd.io/) recipes for building a Debian-based image for devices
 running Phosh.
 
