@@ -1,5 +1,10 @@
 # BengalOS
 
+> [!tip]
+>
+> - 🐅️ For install images head over to <https://bengalos.phosh.mobi>
+> - 🛟 For documentation see <https://support.phosh.mobi>
+
 A set of [mkosi](https://mkosi.systemd.io/) recipes for building a Debian-based image for devices
 running Phosh.
 
@@ -7,10 +12,6 @@ There are two kinds of images. The mutable ones that can be useful if you want
 to make changes to configurations or packages easily and the immutable ones
 supporting atomic updates and rollbacks giving a more phone-like update
 behavior. Both images start a first-boot wizard to create the initial user.
-
-> [!important]
-> All images contain a `root` user with a default password. Make sure to change that
-> when you're doing more than a quick test.
 
 ## Build requirements
 
