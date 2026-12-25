@@ -150,7 +150,8 @@ def build_modules_initrd(modules_dir: pathlib.Path, image: Sections,
 
 
 def build_uki(profiles: list[Sections], kver: str, unpacked: pathlib.Path,
-              modules_initrd: pathlib.Path, work: pathlib.Path) -> pathlib.Path:
+              modules_initrd: pathlib.Path, extra_cmdline: str,
+              work: pathlib.Path) -> pathlib.Path:
     """Build a UKI reusing everything but the kernel bits"""
     base = profiles[0]
 
@@ -158,6 +159,10 @@ def build_uki(profiles: list[Sections], kver: str, unpacked: pathlib.Path,
         path = work / name
         path.write_bytes(data)
         return path
+
+    def cmdline(sections: Sections) -> bytes:
+        # The section is NUL terminated, anything after that would be ignored
+        return sections[".cmdline"].rstrip(b"\0") + f" {extra_cmdline}".rstrip().encode()
 
     os_release = re.sub(rb'^PRETTY_NAME="?(.*?)"?$',
                         rb'PRETTY_NAME="\1 (%s)"' % kver.encode(),
@@ -167,7 +172,7 @@ def build_uki(profiles: list[Sections], kver: str, unpacked: pathlib.Path,
                "--linux", unpacked / "boot" / f"vmlinuz-{kver}",
                "--uname", kver,
                "--os-release", f"@{section('osrel', os_release)}",
-               "--cmdline", f"@{section('cmdline', base['.cmdline'])}",
+               "--cmdline", f"@{section('cmdline', cmdline(base))}",
                "--initrd", section("image.initrd", base[".initrd"]),
                "--initrd", modules_initrd]
     if ".splash" in base:
@@ -180,7 +185,7 @@ def build_uki(profiles: list[Sections], kver: str, unpacked: pathlib.Path,
         path = work / f"profile{index}.efi"
         run(["ukify", "build", "--output", path,
              "--profile", f"@{section('profile', profile['.profile'])}",
-             "--cmdline", f"@{section('profile-cmdline', profile['.cmdline'])}"])
+             "--cmdline", f"@{section('profile-cmdline', cmdline(profile))}"])
         command += ["--join-profile", path]
     run(command)
     return output
@@ -195,7 +200,7 @@ def remove(uki_dir: pathlib.Path) -> None:
         shutil.rmtree(EXTENSION)
 
 
-def install(debs: list[pathlib.Path], uki_dir: pathlib.Path) -> None:
+def install(debs: list[pathlib.Path], extra_cmdline: str, uki_dir: pathlib.Path) -> None:
     if SECURE_BOOT.exists() and SECURE_BOOT.read_bytes()[-1] == 1:
         raise RuntimeError("Secure boot is enabled, can't boot unsigned kernels")
 
@@ -234,7 +239,7 @@ def install(debs: list[pathlib.Path], uki_dir: pathlib.Path) -> None:
         release.write_text(f"ID={os_release['ID']}\nVERSION_ID={os_release['VERSION_ID']}\n")
 
         modules_initrd = build_modules_initrd(modules_dir, profiles[0], work)
-        uki = build_uki(profiles, kver, unpacked, modules_initrd, work)
+        uki = build_uki(profiles, kver, unpacked, modules_initrd, extra_cmdline, work)
 
         remove(uki_dir)
         # Not merged until the next boot, so a running test kernel can't load
@@ -255,6 +260,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--remove", action="store_true", help="Remove the test kernel")
+    parser.add_argument("--cmdline", metavar="OPTIONS", default="",
+                        help="Options to append to the image's kernel command line")
     parser.add_argument("debs", metavar="DEB", nargs="*", type=pathlib.Path,
                         help="Kernel package(s)")
     args = parser.parse_args()
@@ -272,7 +279,7 @@ def main() -> int:
         remove(uki_dir)
         print("Removed the test kernel, reboot to use the image's kernel")
     else:
-        install(args.debs, uki_dir)
+        install(args.debs, args.cmdline, uki_dir)
     return 0
 
 
