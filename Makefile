@@ -1,6 +1,7 @@
 DEVICE ?= amd64
 FLAVOR ?= development
 IMAGE_UPLOAD_OPTS=--verbose
+PYSCRIPTS=*.py helpers/*.py helpers/*/*.py
 
 # https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1133276
 # workaround for broken mkosi/26-2 in sid and forky
@@ -44,9 +45,9 @@ deps:
 	sudo apt install mkosi virtinst
 
 pylint:
-	mypy *.py helpers/*.py
+	mypy $(PYSCRIPTS)
 	black --check *.py
-	flake8 *.py helpers/*.py
+	flake8 $(PYSCRIPTS)
 
 shellcheck:
 	shellcheck helpers/*.sh
