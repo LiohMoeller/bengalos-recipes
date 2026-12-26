@@ -307,9 +307,9 @@ def extract_deb(path: pathlib.Path, destination: pathlib.Path, ignore_etc: bool 
         shutil.rmtree(destination / "etc")
 
 
-def build_mkosi(base: pathlib.Path, overlay: pathlib.Path, work: pathlib.Path,
-                output: pathlib.Path, extension_name: str, version: str,
-                architecture: str, apt_sources_dir: pathlib.Path) -> pathlib.Path:
+def build_mkosi(overlay: pathlib.Path, work: pathlib.Path, output: pathlib.Path,
+                extension_name: str, version: str, architecture: str,
+                apt_sources_dir: pathlib.Path) -> pathlib.Path:
     config = work / "mkosi"
     config.mkdir()
     mkosi_arch = map_arch(architecture)
@@ -328,11 +328,9 @@ Output={extension_name}
 OutputDirectory={output}
 ImageId={extension_name.rsplit('_', 1)[0]}
 ImageVersion={version}
-Overlay=yes
 CompressOutput=no
 
 [Content]
-BaseTrees={base}
 ExtraTrees={overlay}:/
 WithRecommends=false
 WithDocs=false
@@ -530,7 +528,7 @@ def main() -> int:
         release_file.write_text("\n".join(release_fields) + "\n")
 
         # We reuse the apt configuration created above
-        image = build_mkosi(base, overlay, work, args.output_dir.resolve(),
+        image = build_mkosi(overlay, work, args.output_dir.resolve(),
                             extension_name, sysext_version, architecture, apt_sources_dir)
         manifest_info = {
             "image": image.name,
