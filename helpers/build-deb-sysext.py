@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import pathlib
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 
@@ -162,8 +164,6 @@ def include_input_package(info: dict[str, str], include_dbgsym: bool = False) ->
 def check_payload_paths(path: pathlib.Path) -> None:
     result = subprocess.run(["dpkg-deb", "--fsys-tarfile", str(path)], check=True,
                             stdout=subprocess.PIPE)
-    import io
-    import tarfile
 
     with tarfile.open(fileobj=io.BytesIO(result.stdout), mode="r:*") as archive:
         for member in archive.getmembers():
