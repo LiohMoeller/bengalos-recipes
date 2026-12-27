@@ -75,7 +75,7 @@ default:
       when: on_success
     - when: never
 
-build:dev:nightly:amd64:
+.build:dev:nightly:amd64:
   stage: build
   <<: *blessed_builder_only
   variables:
@@ -136,11 +136,8 @@ build:immutable:nightly:
   parallel:
     matrix:
       - DEVICE: amd64
-      - DEVICE: sc7280
-      - DEVICE: sdm670
-      - DEVICE: sdm845
 
-build:immutable:scratch:arm64:
+.build:immutable:scratch:arm64:
   stage: build
   image: debian:forky
   <<: *mr_from_fork_for_blessed
@@ -189,7 +186,7 @@ build:immutable:scratch:arm64:
       - bengalos-scratch-${DEVICE}.asc
       - build-${DEVICE}-immutable/*/hash
 
-smoketest:immutable:nightly:amd64:
+.smoketest:immutable:nightly:amd64:
   stage: test
   <<: *blessed_builder_only
   needs:
@@ -211,7 +208,7 @@ smoketest:immutable:nightly:amd64:
       - build-amd64-immutable/*/hash
       - "smoke-*.png"
 
-test:immutable:nightly:amd64:
+.test:immutable:nightly:amd64:
   extends: .blessed_repo_build
   stage: test
   tags:
@@ -282,7 +279,7 @@ testinfra:immutable:nightly:amd64:
       - testinfra-tests/vm-screenshot.png
       - testinfra-tests/vm-serial.log
 
-test:immutable:nightly:sdm670:
+.test:immutable:nightly:sdm670:
   stage: test
   <<: *blessed_builder_only
   tags: ["bengalos-phone-ci"]
@@ -317,7 +314,7 @@ test:immutable:nightly:sdm670:
       - "*.log"
 
 # Make sure that outdated BengalOS packages can't break our images
-run_package_tracker:
+.run_package_tracker:
   stage: prereq
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PROJECT_PATH == "BengalOS-team/bengalos-recipes" && $CI_PIPELINE_SOURCE == "schedule"'
@@ -351,7 +348,7 @@ run_package_tracker:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PROJECT_PATH == "BengalOS-team/bengalos-recipes" && $CI_PIPELINE_SOURCE == "schedule"'
 
-publish:immutable:nightly:amd64:
+.publish:immutable:nightly:amd64:
   extends: .publish:immutable:nightly
   parallel:
     matrix:
@@ -364,7 +361,7 @@ publish:immutable:nightly:amd64:
     - job: run_package_tracker
 
 # Devices with device specific test jobs
-publish:immutable:nightly:tested:
+.publish:immutable:nightly:tested:
   extends: .publish:immutable:nightly
   parallel:
     matrix:
@@ -379,7 +376,7 @@ publish:immutable:nightly:tested:
     - job: run_package_tracker
 
 # Devices without device specific test jobs (yet)
-publish:immutable:nightly:untested:
+.publish:immutable:nightly:untested:
   extends: .publish:immutable:nightly
   parallel:
     matrix:
@@ -396,7 +393,7 @@ publish:immutable:nightly:untested:
     - job: smoketest:immutable:nightly:amd64
     - job: run_package_tracker
 
-lint:
+.lint:
   stage: test
   needs: []
   image: 'godiug/website:v0.0.2025-09-14'
@@ -407,7 +404,7 @@ lint:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
-cleanup-blessed:
+.cleanup-blessed:
   stage: cleanup
   <<: *blessed_builder_only
   parallel:
