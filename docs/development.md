@@ -109,10 +109,11 @@ scp linux-image-<version>.deb helpers/on-device/install-test-kernel.py <yourdevi
 ssh -t <yourdevice> 'run0 $PWD/install-test-kernel.py $PWD/linux-image-<version>.deb'
 ```
 
-This takes the UKI of the running image, replaces the kernel, device tree and initrd modules and puts
-all modules into a `test-kernel` sysext. On next boot the device uses the test kernel. If that boot
-fails, reboot once more to get back to the image's kernel. If it succeeds the test kernel stays the
-default until you update to a newer image or remove it:
+This takes the UKI of the running image, replaces the kernel, device tree and
+initrd modules and puts all modules into a `test-kernel` sysext. On next boot
+the device uses the test kernel. If that boot fails, reboot once more to get
+back to the image's kernel. If it succeeds the test kernel stays the default
+until you update to a newer image or remove it:
 
 ```sh
 run0 $PWD/install-test-kernel.py --remove
