@@ -149,17 +149,9 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
     (sources_dir / "phosh-nightly.sources").write_text(nightly)
 
 
-def is_libdevel_section(section: str) -> bool:
-    return section.strip().lower().split("/", 1)[0] == "libdevel"
-
-
-def is_debug_section(section: str) -> bool:
-    return section.strip().lower().split("/", 1)[0] == "debug"
-
-
-def include_input_package(info: dict[str, str], include_dbgsym: bool = False) -> bool:
-    section = info.get("section", "")
-    return not is_libdevel_section(section) and (include_dbgsym or not is_debug_section(section))
+def package_section(info: dict[str, str]) -> str:
+    # Packages not inmain have the component prepended (e.g. non-free/libdevel)
+    return info.get("section", "").strip().lower().rsplit("/", 1)[-1]
 
 
 def check_payload_paths(path: pathlib.Path, ignore_etc: bool = False) -> None:
@@ -383,8 +375,9 @@ def main() -> int:
                         help="Working directory; retained after the build")
     parser.add_argument("--no-cleanup", action="store_true",
                         help="Keep the automatically created working directory for debugging")
-    parser.add_argument("--include-dbgsym", action="store_true",
-                        help="Include debug-symbol packages from the input directory")
+    parser.add_argument("--exclude-sections", default="debug,devel,doc,libdevel",
+                        help="Comma separated list of sections. Packages from the input directory "
+                        "in these sections are skipped (default: %(default)s)")
     parser.add_argument("--installed-only", action="store_true",
                         help="Only include packages that are installed in the base image")
     parser.add_argument("--ignore-etc", action="store_true",
@@ -462,18 +455,15 @@ def main() -> int:
         architecture = base_architecture(packages)
 
         installed = {package["name"] for package in packages}
+        exclude_sections = {section.strip() for section in args.exclude_sections.split(",")}
         extension_packages = []
         selected_debs = []
         seen_packages: dict[tuple[str, str], tuple[str, str]] = {}
         for deb in debs:
             info = package_info(deb)
-            # We skip libdevel and debug packages by default:
-            if not include_input_package(info, args.include_dbgsym):
-                if is_libdevel_section(info.get("section", "")):
-                    reason = "libdevel section"
-                else:
-                    reason = "debug section (use --include-dbgsym to include it)"
-                print(f"Skipping {deb.name}: package section is {reason}")
+            section = package_section(info)
+            if section and section in exclude_sections:
+                print(f"Skipping {deb.name}: package section is {section}")
                 continue
             if info["architecture"] not in (architecture, "all"):
                 print(f"Skipping {deb.name}: architecture {info['architecture']} != {architecture}")
