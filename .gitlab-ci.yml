@@ -18,7 +18,7 @@ workflow:
 
 variables:
   PHOSH_IMAGE_BRANCH: main
-  LINT_DEPS: black flake8 markdownlint shellcheck mypy
+  LINT_DEPS: black flake8 markdownlint shellcheck mypy python3-zstandard
   IMAGE_BUILD_DEPS: make mkosi
   IMAGE_UPLOAD_DEPS: awscli gnupg xz-utils
   OPENQA_TEST_REPO: "https://salsa.debian.org/BengalOS-team/bengalos-openqa-tests.git"
