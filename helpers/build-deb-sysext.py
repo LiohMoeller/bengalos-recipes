@@ -385,6 +385,8 @@ def main() -> int:
                         help="Keep the automatically created working directory for debugging")
     parser.add_argument("--include-dbgsym", action="store_true",
                         help="Include debug-symbol packages from the input directory")
+    parser.add_argument("--installed-only", action="store_true",
+                        help="Only include packages that are installed in the base image")
     parser.add_argument("--ignore-etc", action="store_true",
                         help="Ignore files in /etc instead of rejecting the package")
     args = parser.parse_args()
@@ -459,6 +461,7 @@ def main() -> int:
         packages = load_base_packages(base / "usr/share/factory/var/lib/dpkg/status")
         architecture = base_architecture(packages)
 
+        installed = {package["name"] for package in packages}
         extension_packages = []
         selected_debs = []
         seen_packages: dict[tuple[str, str], tuple[str, str]] = {}
@@ -474,6 +477,9 @@ def main() -> int:
                 continue
             if info["architecture"] not in (architecture, "all"):
                 print(f"Skipping {deb.name}: architecture {info['architecture']} != {architecture}")
+                continue
+            if args.installed_only and info["package"] not in installed:
+                print(f"Skipping {deb.name}: not installed in the base image")
                 continue
             key = (info["package"], info["architecture"])
             digest = hashlib.sha256(deb.read_bytes()).hexdigest()
