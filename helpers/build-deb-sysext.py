@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 
@@ -159,11 +162,9 @@ def include_input_package(info: dict[str, str], include_dbgsym: bool = False) ->
     return not is_libdevel_section(section) and (include_dbgsym or not is_debug_section(section))
 
 
-def check_payload_paths(path: pathlib.Path) -> None:
+def check_payload_paths(path: pathlib.Path, ignore_etc: bool = False) -> None:
     result = subprocess.run(["dpkg-deb", "--fsys-tarfile", str(path)], check=True,
                             stdout=subprocess.PIPE)
-    import io
-    import tarfile
 
     with tarfile.open(fileobj=io.BytesIO(result.stdout), mode="r:*") as archive:
         for member in archive.getmembers():
@@ -174,6 +175,8 @@ def check_payload_paths(path: pathlib.Path) -> None:
                 continue
             if name.startswith("/") or ".." in pathlib.PurePosixPath(name).parts:
                 raise RuntimeError(f"Unsafe path in {path}: {member.name}")
+            if ignore_etc and (name.startswith("etc/") or (name == "etc" and member.isdir())):
+                continue
             if name not in ("usr", "opt") and not name.startswith(("usr/", "opt/")):
                 raise RuntimeError(
                     f"{path.name} contains {member.name}; system extensions may only provide /usr and /opt"
@@ -284,8 +287,8 @@ def link_factory_dpkg_database(base: pathlib.Path) -> None:
     dpkg_state.symlink_to("../../usr/share/factory/var/lib/dpkg")
 
 
-def extract_deb(path: pathlib.Path, destination: pathlib.Path) -> None:
-    check_payload_paths(path)
+def extract_deb(path: pathlib.Path, destination: pathlib.Path, ignore_etc: bool = False) -> None:
+    check_payload_paths(path, ignore_etc)
     control = subprocess.run(["dpkg-deb", "--ctrl-tarfile", str(path)], check=True,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     import io
@@ -299,11 +302,14 @@ def extract_deb(path: pathlib.Path, destination: pathlib.Path) -> None:
         print(f"WARNING: {path.name} has maintainer scripts/triggers {scripts}; "
               "they are not executed for a sysext", file=sys.stderr)
     run(["dpkg-deb", "--extract", str(path), str(destination)])
+    if ignore_etc and (destination / "etc").exists():
+        print(f"Ignoring files in /etc of {path.name}")
+        shutil.rmtree(destination / "etc")
 
 
-def build_mkosi(base: pathlib.Path, overlay: pathlib.Path, work: pathlib.Path,
-                output: pathlib.Path, extension_name: str, version: str,
-                architecture: str, apt_sources_dir: pathlib.Path) -> pathlib.Path:
+def build_mkosi(overlay: pathlib.Path, work: pathlib.Path, output: pathlib.Path,
+                extension_name: str, version: str, architecture: str,
+                apt_sources_dir: pathlib.Path) -> pathlib.Path:
     config = work / "mkosi"
     config.mkdir()
     mkosi_arch = map_arch(architecture)
@@ -322,11 +328,9 @@ Output={extension_name}
 OutputDirectory={output}
 ImageId={extension_name.rsplit('_', 1)[0]}
 ImageVersion={version}
-Overlay=yes
 CompressOutput=no
 
 [Content]
-BaseTrees={base}
 ExtraTrees={overlay}:/
 WithRecommends=false
 WithDocs=false
@@ -381,6 +385,8 @@ def main() -> int:
                         help="Keep the automatically created working directory for debugging")
     parser.add_argument("--include-dbgsym", action="store_true",
                         help="Include debug-symbol packages from the input directory")
+    parser.add_argument("--ignore-etc", action="store_true",
+                        help="Ignore files in /etc instead of rejecting the package")
     args = parser.parse_args()
 
     try:
@@ -477,7 +483,7 @@ def main() -> int:
                     continue
                 raise RuntimeError(f"Multiple artifacts supplied for {key[0]} ({key[1]})")
             seen_packages[key] = (info["version"], digest)
-            check_payload_paths(deb)
+            check_payload_paths(deb, args.ignore_etc)
             extension_packages.append(info)
             selected_debs.append(deb)
         if not selected_debs:
@@ -499,9 +505,9 @@ def main() -> int:
         downloaded_debs = sorted((apt_state / "archives").glob("*.deb"))
         # Extract newly required runtime dependencies first, then the input packages.
         for deb in downloaded_debs:
-            extract_deb(deb, overlay)
+            extract_deb(deb, overlay, args.ignore_etc)
         for deb in selected_debs:
-            extract_deb(deb, overlay)
+            extract_deb(deb, overlay, args.ignore_etc)
 
         extension_name = f"{sysext_id}_{image_version}"
         release_dir = overlay / "usr/lib/extension-release.d"
@@ -522,7 +528,7 @@ def main() -> int:
         release_file.write_text("\n".join(release_fields) + "\n")
 
         # We reuse the apt configuration created above
-        image = build_mkosi(base, overlay, work, args.output_dir.resolve(),
+        image = build_mkosi(overlay, work, args.output_dir.resolve(),
                             extension_name, sysext_version, architecture, apt_sources_dir)
         manifest_info = {
             "image": image.name,
