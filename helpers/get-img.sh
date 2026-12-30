@@ -19,7 +19,7 @@ trap cleanup EXIT
 function help()
 {
     cat <<EOF
-Usage: $0 [-H|--hash] [-t|--type img|qcow2] [-o|--outputdir dir]
+Usage: $0 [-H|--hash] [-t|--type img|qcow2|<name>-sysext] [-o|--outputdir dir]
 
 Get the image from a staging build
 
@@ -57,9 +57,14 @@ done
 
 case "$TYPE" in
     img|qcow2)
+        PATTERN="\\.${TYPE}\\.xz$"
+        ;;
+    *-sysext)
+        PATTERN="-${TYPE}_.*\\.raw\\.xz$"
         ;;
     *)
         echo "Unknown image type $TYPE"
+        exit 1
         ;;
 esac
 
@@ -77,7 +82,7 @@ function fetch()
       exit 1
   fi
   wget -nv -O "${TMPDIR}/SHA256SUMS" "${endpoint_url}/${sha256sums}"
-  img_xz=$(awk "/.${TYPE}.xz/ { print \$2 }" "${TMPDIR}/SHA256SUMS" | head -n 1)
+  img_xz=$(awk "/${PATTERN}/ { print \$2 }" "${TMPDIR}/SHA256SUMS" | head -n 1)
   if [ -z "${img_xz}" ]; then
       echo "Failed to get image name"
       exit 1
