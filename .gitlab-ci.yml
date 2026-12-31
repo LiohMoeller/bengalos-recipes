@@ -21,8 +21,7 @@ variables:
   LINT_DEPS: black flake8 markdownlint shellcheck mypy python3-zstandard
   IMAGE_BUILD_DEPS: make mkosi
   IMAGE_UPLOAD_DEPS: awscli gnupg xz-utils
-  # systemd is needed for systemd-ssh-proxy
-  TESTINFRA_DEPS: git openssh-client ovmf python3-venv qemu-system-x86 systemd wget xz-utils
+  TESTINFRA_DEPS: git wget xz-utils
   OPENQA_TEST_REPO: "https://salsa.debian.org/BengalOS-team/bengalos-openqa-tests.git"
   OPENQA_TEST_REF: "main"
   TESTINFRA_TEST_REPO: "https://salsa.debian.org/BengalOS-team/bengalos-testinfra-tests.git"
@@ -243,20 +242,19 @@ testinfra:immutable:nightly:amd64:
       rm -rf testinfra-tests/
       git clone "$TESTINFRA_TEST_REPO" testinfra-tests
       git -C testinfra-tests checkout --detach "$TESTINFRA_TEST_REF"
-      python3 -m venv testinfra-tests/venv
-      testinfra-tests/venv/bin/pip install -r testinfra-tests/requirements.txt
-      TMPDIR=. ./helpers/get-img.sh --type qcow2 --hash "$HASH" --output-dir testinfra-tests/
+      for TYPE in qcow2 mkosi.conf.d/mkosi.images/*-sysext; do
+        TMPDIR=. ./helpers/get-img.sh --type "$(basename "$TYPE")" --hash "$HASH" --output-dir testinfra-tests/work/
+      done
       cd testinfra-tests
-      venv/bin/pytest --verbose --junitxml=report.xml --image="$(ls -1 *.qcow2)"
+      ./run.sh --install-deps
   artifacts:
     when: always
     expire_in: 2 weeks
     reports:
-      junit: testinfra-tests/report.xml
+      junit: testinfra-tests/results/*/report.xml
     paths:
       - build-amd64-immutable/*/hash
-      - testinfra-tests/vm-screenshot.png
-      - testinfra-tests/vm-serial.log
+      - testinfra-tests/results/
 
 test:immutable:nightly:sdm670:
   stage: test
